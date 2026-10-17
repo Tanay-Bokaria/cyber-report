@@ -1,0 +1,14 @@
+Summary,Status,Priority
+Define reporting and tracking scope,Done,High
+Implement public intake and SQLite storage,Done,High
+Implement private tracking and admin review,Done,High
+Run automated security and API tests,Done,High
+Prepare Docker Jenkins Terraform and scanner files,Done,High
+Review website in browser,To do,High
+Publish GitHub repository,To do,High
+Run Docker and Jenkins pipeline,To do,High
+Run SonarQube and Trivy and interpret findings,To do,High
+Provision AWS and verify deployment,To do,High
+Capture screenshots and publish demo video,To do,High
+Personalize reflection and finalize documents,To do,High
+Submit before 17 October 13 00 IST,To do,High

@@ -1,0 +1,16 @@
+FROM hashicorp/terraform:1.13 AS terraform
+FROM aquasec/trivy:latest AS trivy
+FROM docker:cli AS dockercli
+FROM sonarsource/sonar-scanner-cli:latest AS scanner
+FROM public.ecr.aws/aws-cli/aws-cli:latest AS awscli
+FROM jenkins/jenkins:lts-jdk21
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-coverage openssh-client curl ca-certificates unzip && rm -rf /var/lib/apt/lists/*
+COPY --from=awscli /usr/local/aws-cli /usr/local/aws-cli
+RUN ln -s /usr/local/aws-cli/v2/current/bin/aws /usr/local/bin/aws
+COPY --from=terraform /bin/terraform /usr/local/bin/terraform
+COPY --from=trivy /usr/local/bin/trivy /usr/local/bin/trivy
+COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=scanner /opt/sonar-scanner /opt/sonar-scanner
+ENV PATH="/opt/sonar-scanner/bin:${PATH}" SONAR_SCANNER_JAVA_EXE_PATH=/opt/java/openjdk/bin/java
+# root is needed for the local Docker socket demo. Never expose this CI host publicly.

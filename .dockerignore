@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+data
+terraform
+evidence
+docs
+__pycache__
+*.pyc

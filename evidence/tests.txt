@@ -1,0 +1,39 @@
+test_browser_safety_headers (test_app.PlatformTests.test_browser_safety_headers) ... ok
+test_create_and_private_tracking (test_app.PlatformTests.test_create_and_private_tracking) ... ok
+test_csrf_required (test_app.PlatformTests.test_csrf_required) ... ok
+test_description_boundary (test_app.PlatformTests.test_description_boundary) ... ok
+test_health (test_app.PlatformTests.test_health) ... ok
+test_invalid_category (test_app.PlatformTests.test_invalid_category) ... ok
+test_invalid_severity (test_app.PlatformTests.test_invalid_severity) ... ok
+test_invalid_status (test_app.PlatformTests.test_invalid_status) ... ok
+test_login_cookie_flags (test_app.PlatformTests.test_login_cookie_flags) ... ok
+test_login_throttle (test_app.PlatformTests.test_login_throttle) ... ok
+test_logout_revokes_session (test_app.PlatformTests.test_logout_revokes_session) ... ok
+test_long_title (test_app.PlatformTests.test_long_title) ... ok
+test_malformed_json (test_app.PlatformTests.test_malformed_json) ... ok
+test_missing_origin_rejected (test_app.PlatformTests.test_missing_origin_rejected) ... ok
+test_no_public_report_list (test_app.PlatformTests.test_no_public_report_list) ... ok
+test_object_required (test_app.PlatformTests.test_object_required) ... ok
+test_origin_rejected (test_app.PlatformTests.test_origin_rejected) ... ok
+test_oversized_body (test_app.PlatformTests.test_oversized_body) ... ok
+test_persistent_after_reopen (test_app.PlatformTests.test_persistent_after_reopen) ... ok
+test_review_and_audit (test_app.PlatformTests.test_review_and_audit) ... ok
+test_script_payload_stored_as_text (test_app.PlatformTests.test_script_payload_stored_as_text) ... ok
+test_secret_stored_hashed (test_app.PlatformTests.test_secret_stored_hashed) ... ok
+test_short_description (test_app.PlatformTests.test_short_description) ... ok
+test_short_title (test_app.PlatformTests.test_short_title) ... ok
+test_sql_injection_is_data (test_app.PlatformTests.test_sql_injection_is_data) ... ok
+test_status_requires_auth (test_app.PlatformTests.test_status_requires_auth) ... ok
+test_submission_throttle (test_app.PlatformTests.test_submission_throttle) ... ok
+test_title_boundary (test_app.PlatformTests.test_title_boundary) ... ok
+test_tracking_secret_not_admin_visible (test_app.PlatformTests.test_tracking_secret_not_admin_visible) ... ok
+test_traversal_denied (test_app.PlatformTests.test_traversal_denied) ... ok
+test_unknown_reference (test_app.PlatformTests.test_unknown_reference) ... ok
+test_wrong_media_type (test_app.PlatformTests.test_wrong_media_type) ... ok
+test_wrong_password (test_app.PlatformTests.test_wrong_password) ... ok
+test_wrong_tracking_key (test_app.PlatformTests.test_wrong_tracking_key) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 0.565s
+
+OK
