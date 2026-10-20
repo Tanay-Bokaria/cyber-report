@@ -29,11 +29,11 @@ pipeline {
       steps {
         sh '''set -eu
           python3 scripts/make_ci_env.py
-          docker rm -f threatdesk-smoke >/dev/null 2>&1 || true
-          docker run -d --name threatdesk-smoke --env-file .env.ci "$IMAGE"
-          trap 'docker rm -f threatdesk-smoke >/dev/null 2>&1; rm -f .env.ci' EXIT
+          docker rm -f threatdesk-ci-smoke >/dev/null 2>&1 || true
+          docker run -d --name threatdesk-ci-smoke --env-file .env.ci "$IMAGE"
+          trap 'docker rm -f threatdesk-ci-smoke >/dev/null 2>&1; rm -f .env.ci' EXIT
           for attempt in $(seq 1 30); do
-            if docker exec threatdesk-smoke python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"; then exit 0; fi
+            if docker exec threatdesk-ci-smoke python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"; then exit 0; fi
             sleep 2
           done
           exit 1
