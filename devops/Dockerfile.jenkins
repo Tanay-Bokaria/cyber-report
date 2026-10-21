@@ -5,7 +5,7 @@ FROM sonarsource/sonar-scanner-cli:7 AS scanner
 FROM public.ecr.aws/aws-cli/aws-cli:2.27.32 AS awscli
 FROM jenkins/jenkins:lts-jdk21
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-coverage openssh-client curl ca-certificates unzip && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-coverage openssh-client curl ca-certificates unzip nodejs && rm -rf /var/lib/apt/lists/*
 RUN usermod -aG root jenkins
 COPY --from=awscli /usr/local/aws-cli /usr/local/aws-cli
 RUN ln -s /usr/local/aws-cli/v2/current/bin/aws /usr/local/bin/aws

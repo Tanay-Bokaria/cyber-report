@@ -1,9 +1,8 @@
 services:
   jenkins:
     platform: linux/amd64
-    build:
-      context: .
-      dockerfile: Dockerfile.jenkins
+    image: devops-jenkins
+    user: jenkins
     ports: ["127.0.0.1:8080:8080"]
     group_add:
       - "0"
