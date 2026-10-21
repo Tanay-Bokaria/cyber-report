@@ -1,0 +1,170 @@
+"Summary","Issue Type","Description","Labels"
+"[DevSecOps] Docker containerization and health verification","Task","Objective:
+Containerize the ThreatDesk incident response platform into a hardened, minimal Docker container with non-root execution, persistent storage, and automated health checks.
+
+Acceptance criteria:
+- Production Dockerfile using a minimal base image with non-root user (UID 10001).
+- Read-only root filesystem with writable temporary directory mounted at /tmp.
+- Persistent SQLite database volume mounted at /data (/data/reports.db).
+- Native HTTP healthcheck endpoint (/health) returning HTTP 200 {""status"": ""ok"", ""version"": ""1.0.0""}.
+- Isolated container execution preventing naming or port conflicts with existing running demo instances.
+
+Actual verified result and evidence reference:
+- Migrated production Dockerfile base image to python:3.12-alpine; latest image builds cleanly and executes under unprivileged non-root user (UID 10001) with read-only rootfs and persistent volume mount.
+- Native healthcheck verified passing on port 8000 (HTTP 200 OK).
+- Existing demo container threatdesk-smoke (image 47400c33a5b4) preserved and verified running isolated on localhost:8001 without disruption.
+- Evidence: Dockerfile, compose.yaml, submission-evidence/01_READINESS_TABLE.md (Row 4).
+
+Remaining work:
+None. Containerization, security hardening, and local health verification are complete.
+
+Recommended status:
+Done","devsecops-ciap"
+"[DevSecOps] Jenkins pipeline execution and troubleshooting","Task","Objective:
+Orchestrate an automated declarative CI/CD pipeline in Jenkins to execute continuous integration testing, code quality scanning, infrastructure validation, and container builds.
+
+Acceptance criteria:
+- Declarative Jenkinsfile defining distinct stages: Checkout, Unit Tests, SonarQube SAST, Terraform Validate, Docker Build, Security Scanning, Container Smoke Test, and Deployment.
+- Non-root Jenkins agent configuration with secured Docker socket group permissions.
+- Honest reporting of pipeline stage execution order and gate failure reasons.
+- Identification of root causes for tripped security gates.
+
+Actual verified result and evidence reference:
+- Jenkins LTS JDK21 operational at http://localhost:8080 (devops-jenkins-1).
+- Executed Jenkins Build #2 against commit a42ab47.
+- Stage execution order and verified results:
+  1. Declarative: Checkout SCM: SUCCESS (checked out commit a42ab47)
+  2. Unit tests & coverage: SUCCESS (all 34 tests passed in 1.88s)
+  3. SonarQube analysis & quality gate: SUCCESS (Quality Gate PASSED)
+  4. Terraform validate: SUCCESS (configuration confirmed valid)
+  5. Docker build: SUCCESS (image threatdesk:2 built)
+  6. Security scanning (Trivy): FAILURE (tripped on source misconfigurations DS-0002, AWS-0104, AWS-0164, halting the pipeline)
+  7. Container smoke test: SKIPPED (due to Trivy gate failure)
+  8. Deployment stages: SKIPPED (due to Trivy gate failure)
+- Hardened devops/Dockerfile.jenkins with non-root USER jenkins and host docker socket GID mapping.
+- Evidence: Jenkinsfile, submission-evidence/02_JENKINS_BUILD_SUMMARY.md, submission-evidence/jenkins-build-2-sanitized.log.
+
+Remaining work:
+Investigate and resolve remaining source-level security findings (such as AWS-0104 egress rules) before re-triggering the pipeline; an automatic pass on the next run is not guaranteed while source findings remain.
+
+Recommended status:
+In Progress","devsecops-ciap"
+"[DevSecOps] SonarQube analysis and quality-gate review","Task","Objective:
+Integrate static application security testing (SAST) and automated code quality inspection into the CI pipeline to maintain code quality, maintainability, and security compliance.
+
+Acceptance criteria:
+- SonarQube server integrated with Jenkins pipeline and local scanner.
+- Automated code analysis executed for project threatdesk-ciap covering Python source code and test suite.
+- Quality gate enforcement with review of all issues, coverage, and duplication metrics.
+
+Actual verified result and evidence reference:
+- SonarQube Community server operational at http://localhost:9000 (devops-sonarqube-1).
+- Scanned project threatdesk-ciap during Jenkins Build #2 via SonarScanner CLI.
+- Quality Gate status: PASSED.
+- Overall Code metrics verified: 0 Blocker, 0 Critical issues; 1 Low security issue identified (HTTP instead of HTTPS for local binding); test coverage at 68.2%; duplication at 0.0%.
+- Evidence: submission-evidence/03_TESTS_AND_SONARQUBE_SUMMARY.md, SonarQube dashboard (http://localhost:9000/dashboard?id=threatdesk-ciap), submission-evidence/jenkins-build-2-sanitized.log.
+
+Remaining work:
+None for current milestone. Quality Gate passed and metrics are reviewed.
+
+Recommended status:
+Done","devsecops-ciap"
+"[DevSecOps] Trivy scanning, remediation and vulnerability report","Task","Objective:
+Perform vulnerability and misconfiguration scanning across container images and filesystem IaC configurations using Trivy, remediate identified security findings, and document residual risks.
+
+Acceptance criteria:
+- Automated Trivy vulnerability scans for container images and project source files.
+- Remediation of all HIGH and CRITICAL CVEs in the production container image.
+- Remediation of Dockerfile and Terraform security misconfigurations (DS-0002, AWS-0164).
+- Accurate accounting of residual findings without suppressing authentic scan results.
+- Structured vulnerability reports generated in JSON and Markdown formats.
+
+Actual verified result and evidence reference:
+- Initial image scan on python:3.13-slim identified 22 HIGH CVEs in Debian upstream packages.
+- Remediated base image to python:3.12-alpine, eliminating all HIGH and CRITICAL vulnerabilities (0 High, 0 Critical) and passing the security gate threshold.
+- Latest Trivy image scan shows 7 remaining findings: 6 Medium, 1 Low, 0 High/Critical.
+- Remediated DS-0002 by establishing non-root USER jenkins in devops/Dockerfile.jenkins.
+- Remediated AWS-0164 by setting map_public_ip_on_launch = false on the AWS subnet in terraform/main.tf.
+- Documented operational rationale and residual risk for AWS-0104 egress rule (egress allowed for ports 443, 80, 53 UDP/TCP for package/DNS updates).
+- Evidence: submission-evidence/04_TRIVY_VULNERABILITY_REPORT.md, submission-evidence/trivy-image.json, submission-evidence/trivy-source.json, evidence/vulnerability-findings.md.
+
+Remaining work:
+None for image gate compliance (0 High/Critical achieved); monitor upstream Alpine packages for Medium/Low fixes.
+
+Recommended status:
+Done","devsecops-ciap"
+"[DevSecOps] Terraform infrastructure validation and planning","Task","Objective:
+Author modular, declarative Terraform Infrastructure as Code (IaC) to provision a secure AWS environment in Mumbai (ap-south-1), validate syntax, and generate a reviewed execution plan.
+
+Acceptance criteria:
+- Complete Terraform configuration for VPC (10.42.0.0/16), public subnet, Internet Gateway, route table, security group, EC2 instance, ECR repository, and IAM instance role.
+- Security group ingress restricted strictly to administrator IP on ports 22 and 8000; egress restricted to outbound HTTP, HTTPS, and DNS.
+- Separation of deployment credentials using a dedicated, least-privilege IAM user (threatdesk-deployer) instead of root credentials.
+- Successful terraform validate and generated saved execution plan (tfplan) detailing 11 resources to create with zero unreviewed changes.
+
+Actual verified result and evidence reference:
+- Terraform v1.16.6 and AWS provider v6.69.1 configured and validated successfully (terraform validate -> Success! The configuration is valid.).
+- Created dedicated non-root IAM deployment user threatdesk-deployer (arn:aws:iam::730116069067:user/threatdesk-deployer) with scoped deployment permissions.
+- Security group configured with admin_cidr = 106.222.207.17/32 and restricted egress rules.
+- Generated and verified saved execution plan: 11 resources to add, 0 to change, 0 to destroy.
+- Evidence: terraform/main.tf, terraform/variables.tf, submission-evidence/05_TERRAFORM_PLAN_AND_DEPLOYMENT_SUMMARY.md.
+
+Remaining work:
+None. IaC authoring, validation, security group hardening, credential separation, and plan generation are complete.
+
+Recommended status:
+Done","devsecops-ciap"
+"[DevSecOps] AWS EC2/ECR deployment and verification","Task","Objective:
+Deploy the remediated ThreatDesk application container to AWS EC2 in Mumbai (ap-south-1) via Amazon ECR, verify persistent database storage, and confirm public website accessibility under Free Tier safeguards.
+
+Acceptance criteria:
+- Provision 11 AWS resources via Terraform using non-root IAM user threatdesk-deployer.
+- Authenticate and push remediated Alpine container image to Amazon ECR.
+- Deploy container on Ubuntu 24.04 EC2 instance (t3.micro) using SSH key threatdesk-key.pem.
+- Container configured with non-root UID 10001, read-only rootfs, and persistent SQLite database volume (/opt/threatdesk/data:/data).
+- Live verification of public HTTP endpoints (/ and /health) returning HTTP 200 from external internet.
+- Resources provisioned within Free Tier eligible shapes without paid account upgrades.
+
+Actual verified result and evidence reference:
+- Applied Terraform plan in ap-south-1: provisioned VPC vpc-0dced51b01146f264, subnet subnet-074e80a2a0d1bf076, SG sg-058d7467f62be1029, and EC2 i-01905e027a94c6bdb.
+- Alpine container image pushed to ECR: 730116069067.dkr.ecr.ap-south-1.amazonaws.com/threatdesk-ciap@sha256:6d81be17ef4d93aaf84bb85c27e94e2c1b2646dbcc34871fb7d344b2620464be.
+- Container deployed to EC2 via SSH: verified running healthy on port 8000; SQLite database active and persistent at /opt/threatdesk/data/reports.db.
+- Verified live public website from external workstation: http://3.109.2.8:8000 (HTTP 200, 13137 bytes HTML) and http://3.109.2.8:8000/health (HTTP 200 {""status"": ""ok"", ""version"": ""1.0.0""}).
+- Deployment uses Free Tier eligible shapes (t3.micro, 12 GB gp3 EBS, ECR, in-use public IPv4) without paid account upgrades or out-of-pocket charges.
+- Evidence: evidence/pushed-image.txt, submission-evidence/05_TERRAFORM_PLAN_AND_DEPLOYMENT_SUMMARY.md, live EC2 instance i-01905e027a94c6bdb.
+
+Remaining work:
+Execute post-assessment single-command teardown (terraform -chdir=terraform destroy -auto-approve) to terminate AWS resources after evaluation.
+
+Recommended status:
+Done","devsecops-ciap"
+"[DevSecOps] DevSecOps report, PPT and demonstration evidence","Task","Objective:
+Compile comprehensive academic and industrial submission artifacts including readiness tables, architectural diagrams, timed walkthrough scripts, presentation slides, and sanitized evidence archives.
+
+Acceptance criteria:
+- Complete readiness table mapping every project component to verified evidence.
+- Editable Mermaid diagrams depicting system architecture and CI/CD security gate sequence.
+- Timed 6-8 minute video demonstration script incorporating SDG 9 narrative (Target 9.1 & 9.c).
+- Step-by-step evidence checklist detailing exact URLs, commands, and visual callouts.
+- Sanitized handoff zip package excluding credentials, tokens, .tfstate, and private keys.
+
+Actual verified result and evidence reference:
+- Generated complete suite of 10 submission artifacts in submission-evidence/:
+  * 01_READINESS_TABLE.md: Full project verification status and live cloud endpoint.
+  * 02_JENKINS_BUILD_SUMMARY.md: Authentic analysis of CI pipeline execution and security gate hold.
+  * 03_TESTS_AND_SONARQUBE_SUMMARY.md: 34 unit tests and SonarQube Quality Gate metrics.
+  * 04_TRIVY_VULNERABILITY_REPORT.md: Detailed CVE remediation and risk assessment.
+  * 05_TERRAFORM_PLAN_AND_DEPLOYMENT_SUMMARY.md: AWS IaC summary, public IP, and teardown commands.
+  * 06_MERMAID_DIAGRAMS.md: Architecture and pipeline sequence diagrams.
+  * 07_TASK_TRACKER.md: Verified engineering task log.
+  * EVIDENCE_CHECKLIST.md: Screenshot guide for UI, SonarQube, Jenkins, and EC2.
+  * DEMO_SCRIPT.md: Timed 6-8 minute presentation walkthrough script.
+  * ThreatDesk_Handoff_Submission.zip: 838 KB sanitized release archive.
+- Synchronized to GitHub origin/main.
+- Evidence: submission-evidence/ directory.
+
+Remaining work:
+Capture live demonstration screenshots following EVIDENCE_CHECKLIST.md and record the 6-8 minute demonstration video using DEMO_SCRIPT.md for final submission.
+
+Recommended status:
+In Progress","devsecops-ciap"
