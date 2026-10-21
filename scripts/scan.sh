@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
 mkdir -p evidence
 trivy version > evidence/trivy-version.txt
 # Trivy writes findings before the HIGH/CRITICAL gate fails. Failures never become a clean result.

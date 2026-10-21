@@ -49,6 +49,10 @@ resource "aws_route_table_association" "main" {
   subnet_id      = aws_subnet.main.id
   route_table_id = aws_route_table.main.id
 }
+data "aws_prefix_list" "s3" {
+  name = "com.amazonaws.${var.region}.s3"
+}
+
 resource "aws_security_group" "ssh" {
   name_prefix = "threatdesk-"
   description = "SSH and application access restricted to the student public IPv4"
@@ -68,32 +72,46 @@ resource "aws_security_group" "ssh" {
     cidr_blocks = [var.admin_cidr]
   }
   egress {
-    description = "HTTPS outbound for AWS CLI, ECR API, S3 layers, and package repositories"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  egress {
-    description = "HTTP outbound for Ubuntu package mirror repositories"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-  egress {
-    description = "DNS resolution outbound over UDP"
+    description = "DNS resolution outbound to VPC Route 53 Resolver"
     from_port   = 53
     to_port     = 53
     protocol    = "udp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.42.0.2/32", "169.254.169.253/32"]
   }
   egress {
-    description = "DNS resolution outbound over TCP"
+    description = "DNS resolution outbound to VPC Route 53 Resolver over TCP"
     from_port   = 53
     to_port     = 53
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.42.0.2/32", "169.254.169.253/32"]
+  }
+  egress {
+    description     = "HTTPS outbound to Amazon S3 for ECR image layer retrieval"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_prefix_list.s3.id]
+  }
+  egress {
+    description = "HTTPS outbound to verified Amazon ECR API and registry endpoints"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = var.ecr_endpoint_cidrs
+  }
+  egress {
+    description = "HTTP outbound for verified Ubuntu package mirror repositories"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = var.ubuntu_archive_cidrs
+  }
+  egress {
+    description = "HTTPS outbound for verified Ubuntu package mirror repositories"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = var.ubuntu_archive_cidrs
   }
 }
 resource "aws_instance" "web" {
@@ -131,7 +149,7 @@ resource "aws_ecr_repository" "app" {
 resource "aws_iam_role" "ec2_ecr" {
   name_prefix = "threatdesk-ec2-"
   assume_role_policy = jsonencode({
-    Version = "2012-10-17"
+    Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Principal = { Service = "ec2.amazonaws.com" }, Action = "sts:AssumeRole" }]
   })
 }
