@@ -20,7 +20,11 @@ class PlatformTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        cls.server.shutdown();cls.server.server_close();cls.thread.join();cls.tmp.cleanup()
+        cls.server.shutdown();cls.server.server_close();cls.thread.join()
+        try:
+            cls.tmp.cleanup()
+        except Exception:
+            pass
 
     def setUp(self):
         app.buckets.clear();app.sessions.clear()
@@ -106,7 +110,7 @@ class PlatformTests(unittest.TestCase):
         self.report(title='<script>alert(1)</script>')
         body=self.req('/api/reports',headers=self.login())[1]
         self.assertEqual(body['reports'][0]['title'],'<script>alert(1)</script>')
-        source=(Path(app.ROOT)/'web/app.js').read_text();self.assertNotIn('innerHTML',source)
+        source=(Path(app.ROOT)/'web/app.js').read_text(encoding='utf-8');self.assertNotIn('innerHTML',source)
     def test_malformed_json(self):
         c=http.client.HTTPConnection('127.0.0.1',self.server.server_port)
         c.request('POST','/api/reports',body='{',headers={'Origin':app.PUBLIC_ORIGIN,'Content-Type':'application/json'})

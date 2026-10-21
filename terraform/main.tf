@@ -36,7 +36,7 @@ resource "aws_internet_gateway" "main" {
 resource "aws_subnet" "main" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = "10.42.1.0/24"
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false
 }
 resource "aws_route_table" "main" {
   vpc_id = aws_vpc.main.id
@@ -68,10 +68,31 @@ resource "aws_security_group" "ssh" {
     cidr_blocks = [var.admin_cidr]
   }
   egress {
-    description = "Package downloads and image updates"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
+    description = "HTTPS outbound for AWS CLI, ECR API, S3 layers, and package repositories"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description = "HTTP outbound for Ubuntu package mirror repositories"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description = "DNS resolution outbound over UDP"
+    from_port   = 53
+    to_port     = 53
+    protocol    = "udp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description = "DNS resolution outbound over TCP"
+    from_port   = 53
+    to_port     = 53
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 }

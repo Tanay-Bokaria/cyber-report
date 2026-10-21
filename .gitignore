@@ -16,3 +16,7 @@ evidence/*.xml
 coverage.xml
 .coverage
 .scannerwork/
+tfplan
+*.tfplan
+scratch/
+*.zip

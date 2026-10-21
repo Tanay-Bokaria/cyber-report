@@ -15,7 +15,7 @@ if not f.exists():
     print('Created .env. Your administrator password is in that local file. Do not record or commit it.')
 if args.run:
     env=os.environ.copy()
-    for line in f.read_text().splitlines():
+    for line in f.read_text(encoding='utf-8').splitlines():
         if line and not line.startswith('#'):
             key,value=line.split('=',1);env[key]=value
     subprocess.run([sys.executable,str(root/'app.py')],env=env,cwd=root,check=True)

@@ -1,7 +1,7 @@
-FROM python:3.13-slim
+FROM python:3.12-alpine
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 BIND=0.0.0.0 PORT=8000 DATABASE_PATH=/data/reports.db
 WORKDIR /app
-RUN groupadd --gid 10001 app && useradd --uid 10001 --gid 10001 --no-create-home app && mkdir /data && chown app:app /data
+RUN addgroup -g 10001 -S app && adduser -u 10001 -S -G app -H -D app && mkdir /data && chown app:app /data
 COPY --chown=app:app app.py /app/app.py
 COPY --chown=app:app web /app/web
 USER 10001:10001
