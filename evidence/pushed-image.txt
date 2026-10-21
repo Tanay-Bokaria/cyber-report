@@ -1,0 +1,1 @@
+730116069067.dkr.ecr.ap-south-1.amazonaws.com/threatdesk-ciap@sha256:6d81be17ef4d93aaf84bb85c27e94e2c1b2646dbcc34871fb7d344b2620464be
